@@ -349,6 +349,29 @@ def tune_cpu():
              + (f", потолки мВ = {ceil}" if ceil else ""))
 
 
+def tune_panel():
+    hz = int(os.environ.get("PANEL_HZ", "70") or "70")
+    if hz == 60:
+        info("Panel: 60 Гц (без изменений)")
+        return
+    if not (50 <= hz <= 76):
+        die(f"PANEL_HZ={hz}: допустимо 50..76")
+    patched = 0
+    for f in sorted(DTS.rglob("*.dtsi")):
+        t = f.read_text(errors="ignore")
+        if "qcom,mdss-dsi-panel-framerate" not in t:
+            continue
+        if "c3e" not in t and "c3i" not in t:
+            continue
+        t2, n = re.subn(r"(qcom,mdss-dsi-panel-framerate\s*=\s*<)\d+(>;)", rf"\g<1>{hz}\g<2>", t)
+        if n:
+            f.write_text(t2)
+            patched += n
+            info(f"Panel {f.name}: {n} узлов -> {hz} Гц")
+    if patched == 0:
+        info("Panel: c3e/c3i dtsi с framerate не найдены, пропуск")
+
+
 def main():
     for p in (CLK, *GPU_DTSI, *REG_DTSI[:1]):
         if not p.exists():
@@ -356,6 +379,7 @@ def main():
     before = cpu_freq_fingerprint()
     tune_gpu()
     tune_cpu()
+    tune_panel()
     after = cpu_freq_fingerprint()
     if before != after:
         die("КОНТРОЛЬ: таблицы CPU-частот изменились! Это не должно происходить. Прерываю.")
