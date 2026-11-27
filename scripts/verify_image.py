@@ -65,7 +65,7 @@ for i, d in targets:
     cma = fdt(d, "/reserved-memory/linux,cma", "size", "x")
     adsp = fdt(d, "/reserved-memory/adsp_region@0", "size", "x")
     dump = fdt(d, "/reserved-memory/mem_dump_region", "size", "x")
-    if lolz == "off":
+    if lolz in ("off", "false", ""):
         ok = cma is None and dump is not None and args and "rcu_nocbs" not in args
     else:
         ok = (args == "quiet kpti=0 rcu_nocbs=0-7 noirqdebug" and cma == "0 4000000"
