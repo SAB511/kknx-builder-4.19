@@ -18,10 +18,10 @@ on:
         options: [ubuntu_cruel, ubuntu_clang16, neutron]
         default: ubuntu_cruel
       root:
-        description: "Root: resukisu_susfs = ReSukiSU + SUSFS (по умолчанию), none = без root"
+        description: "Root: resukisu = ReSukiSU (KSU без SUSFS), resukisu_susfs = ReSukiSU + SUSFS, none = без root"
         type: choice
-        options: [resukisu_susfs, none]
-        default: resukisu_susfs
+        options: [resukisu, resukisu_susfs, none]
+        default: resukisu
       resukisu_ref:
         description: "ReSukiSU: пусто = последний релиз со страницы Releases, beta = под бета-менеджер, head = main, либо тег/ветка/SHA"
         default: ""
@@ -264,6 +264,13 @@ jobs:
           if [ "$ROOT" = "resukisu_susfs" ]; then
             cat "$GITHUB_WORKSPACE/config/ksu.fragment" >> "$FRAG"
             [ "$NOMOUNT" = "true" ] && echo "CONFIG_NOMOUNT=y" >> "$FRAG"
+          elif [ "$ROOT" = "resukisu" ]; then
+            echo "CONFIG_KSU=y" >> "$FRAG"
+            echo "# CONFIG_KSU_DEBUG is not set" >> "$FRAG"
+            echo "CONFIG_KPROBES=y" >> "$FRAG"
+            echo "CONFIG_HAVE_KPROBES=y" >> "$FRAG"
+            echo "CONFIG_KPROBE_EVENTS=y" >> "$FRAG"
+            [ "$NOMOUNT" = "true" ] && echo "CONFIG_NOMOUNT=y" >> "$FRAG"
           elif [ "$ROOT" = "none" ]; then
             echo "# CONFIG_KSU is not set" >> "$FRAG"
           fi
@@ -278,7 +285,8 @@ jobs:
           # опции должны реально примениться (olddefconfig молча отбрасывает то, что не прошло по зависимостям)
           need=""
           [ "$ROOT" = "resukisu_susfs" ] && need="$need CONFIG_KSU=y CONFIG_KSU_SUSFS=y"
-          [ "$ROOT" = "resukisu_susfs" ] && [ "$NOMOUNT" = "true" ] && need="$need CONFIG_NOMOUNT=y"
+          [ "$ROOT" = "resukisu" ] && need="$need CONFIG_KSU=y"
+          [ "$ROOT" != "none" ] && [ "$NOMOUNT" = "true" ] && need="$need CONFIG_NOMOUNT=y"
           [ "$LOLZ_PORT" = "full" ] && need="$need CONFIG_HZ_300=y CONFIG_HZ=300 CONFIG_MODULES=y CONFIG_BPF_JIT=y CONFIG_CRYPTO_ZSTD=y"
           for o in $need; do
             grep -qx "$o" out/.config || { echo "[ОШИБКА] $o не применился после olddefconfig"; exit 1; }
