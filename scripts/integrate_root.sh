@@ -57,10 +57,8 @@ case "$ROOT_MODE" in
     fi
     ;;
 
-  resukisu_susfs)
+  resukisu|resukisu_susfs)
     RS_SHA="$(bash "$HERE/resolve_resukisu.sh" "$RESUKISU_URL" "$RESUKISU_REF")"
-    SF_SHA="$(bash "$HERE/resolve_ref.sh" "$SUSFS_URL" "${SUSFS_REF:-$SUSFS_DEFAULT_BRANCH}")"
-
     fetch_at "$RESUKISU_URL" "$RS_SHA" KernelSU 1
     ln -sfn ../KernelSU/kernel drivers/kernelsu
     [ -f drivers/kernelsu/Kbuild ] || { echo "drivers/kernelsu не указывает на ReSukiSU"; exit 1; }
@@ -74,17 +72,21 @@ case "$ROOT_MODE" in
     python3 "$HERE/patch_resukisu_seccomp.py" KernelSU
     # ReSukiSU при CONFIG_KALLSYMS_ALL=n требует нестатических символов SELinux (на 4.19 часть может отличаться)
     python3 "$HERE/export_selinux_symbols.py" . || true
-    # Старые ручные хуки в fs/ мешают SUSFS-патчу (у него свои inline-хуки)
+    # Старые ручные хуки в fs/ мешают
     python3 "$HERE/strip_old_ksu_hooks.py" .
 
-    fetch_at "$SUSFS_URL" "$SF_SHA" .susfs-src
-    PATCH=.susfs-src/kernel_patches/50_add_susfs_in_kernel-4.19.patch
-    [ -f "$PATCH" ] || { echo "[ОШИБКА] в этой версии SUSFS нет $PATCH. Для ядра 4.19 нужна ветка kernel-4.19 (или её коммит/тег)"; exit 1; }
-    cp .susfs-src/kernel_patches/fs/susfs.c fs/
-    cp .susfs-src/kernel_patches/include/linux/susfs*.h include/linux/
-    patch -p1 --no-backup-if-mismatch < "$PATCH"
-    echo "[susfs] $(grep -m1 -E 'SUSFS_VERSION' include/linux/susfs.h 2>/dev/null || echo 'версия: см. include/linux/susfs.h')"
-    rm -rf .susfs-src
+    SF_SHA="disabled"
+    if [ "$ROOT_MODE" = "resukisu_susfs" ]; then
+      SF_SHA="$(bash "$HERE/resolve_ref.sh" "$SUSFS_URL" "${SUSFS_REF:-$SUSFS_DEFAULT_BRANCH}")"
+      fetch_at "$SUSFS_URL" "$SF_SHA" .susfs-src
+      PATCH=.susfs-src/kernel_patches/50_add_susfs_in_kernel-4.19.patch
+      [ -f "$PATCH" ] || { echo "[ОШИБКА] в этой версии SUSFS нет $PATCH. Для ядра 4.19 нужна ветка kernel-4.19 (или её коммит/тег)"; exit 1; }
+      cp .susfs-src/kernel_patches/fs/susfs.c fs/
+      cp .susfs-src/kernel_patches/include/linux/susfs*.h include/linux/
+      patch -p1 --no-backup-if-mismatch < "$PATCH"
+      echo "[susfs] $(grep -m1 -E 'SUSFS_VERSION' include/linux/susfs.h 2>/dev/null || echo 'версия: см. include/linux/susfs.h')"
+      rm -rf .susfs-src
+    fi
 
     if [ "$WITH_NOMOUNT" = "1" ]; then
       NM_SHA="$(bash "$HERE/resolve_ref.sh" "$NOMOUNT_URL" "$NOMOUNT_REF")"
