@@ -278,6 +278,7 @@ jobs:
             cat "$GITHUB_WORKSPACE/config/lolz-full.fragment" >> "$FRAG"
           fi
           cat "$GITHUB_WORKSPACE/tweaks/tweaks.fragment" >> "$FRAG"
+          echo "CONFIG_OF_IGNORE_QCOM_VENDOR_DTS=y" >> "$FRAG"
           echo "CONFIG_LOCALVERSION=\"$LOCALVERSION_SFX\"" >> "$FRAG"
           scripts/kconfig/merge_config.sh -m -O out out/.config "$FRAG"
           $MK olddefconfig
@@ -332,7 +333,7 @@ jobs:
         working-directory: kernel
         run: |
           curl -fsSL https://raw.githubusercontent.com/LineageOS/android_system_libufdt/lineage-22.2/utils/src/mkdtboimg.py -o ../mkdtboimg.py
-          python3 ../mkdtboimg.py create out/arch/arm64/boot/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/vendor/qcom/*.dtbo
+          python3 ../mkdtboimg.py create out/arch/arm64/boot/dtbo.img --page_size=4096 out/arch/arm64/boot/dts/xiaomi-sdm439/*.dtbo
           test -s out/arch/arm64/boot/dtbo.img
 
       - name: Проверка результата
