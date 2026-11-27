@@ -21,11 +21,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
-DTS = ROOT / "arch/arm64/boot/dts/vendor/qcom"
+DTS = ROOT / "arch/arm64/boot/dts/vendor-legacy/qcom"
+XIAOMI_DTS = ROOT / "arch/arm64/boot/dts/xiaomi-sdm439"
 CLK = ROOT / "drivers/clk/msm/clock-gcc-8952.c"
 
 GPU_DTSI = [DTS / "sdm439.dtsi"]
-REG_DTSI = [DTS / "sdm439-regulator.dtsi"]
+REG_DTSI = [XIAOMI_DTS / "base/common/regulator.dtsi", DTS / "sdm439-regulator.dtsi"]
 
 # ---- пределы безопасности (можно ослабить, но это осознанное решение) ----
 GPLL3_MAX_OUT_MHZ = 904        # fmax gpll3 = 1808 МГц, делитель /2 -> 904 МГц на выходе
@@ -357,17 +358,20 @@ def tune_panel():
     if not (50 <= hz <= 76):
         die(f"PANEL_HZ={hz}: допустимо 50..76")
     patched = 0
-    for f in sorted(DTS.rglob("*.dtsi")):
-        t = f.read_text(errors="ignore")
-        if "qcom,mdss-dsi-panel-framerate" not in t:
+    for d in (XIAOMI_DTS, DTS):
+        if not d.exists():
             continue
-        if "c3e" not in t and "c3i" not in t:
-            continue
-        t2, n = re.subn(r"(qcom,mdss-dsi-panel-framerate\s*=\s*<)\d+(>;)", rf"\g<1>{hz}\g<2>", t)
-        if n:
-            f.write_text(t2)
-            patched += n
-            info(f"Panel {f.name}: {n} узлов -> {hz} Гц")
+        for f in sorted(d.rglob("*.dtsi")):
+            t = f.read_text(errors="ignore")
+            if "qcom,mdss-dsi-panel-framerate" not in t:
+                continue
+            if "c3e" not in t and "c3i" not in t:
+                continue
+            t2, n = re.subn(r"(qcom,mdss-dsi-panel-framerate\s*=\s*<)\d+(>;)", rf"\g<1>{hz}\g<2>", t)
+            if n:
+                f.write_text(t2)
+                patched += n
+                info(f"Panel {f.name}: {n} узлов -> {hz} Гц")
     if patched == 0:
         info("Panel: c3e/c3i dtsi с framerate не найдены, пропуск")
 
