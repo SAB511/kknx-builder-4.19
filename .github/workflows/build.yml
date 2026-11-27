@@ -340,7 +340,7 @@ jobs:
         env:
           GPU_FREQS: ${{ inputs.gpu_freqs }}
           GPU_TOP_PLL_MHZ: ${{ inputs.gpu_pll_mhz }}
-          EXPECT_DTBS: "0"
+          EXPECT_DTBS: "2"
           LOLZ_PORT: ${{ inputs.lolz_port }}
           LOLZ_PANEL: ${{ inputs.lolz_panel }}
           TWEAK_MARKERS: ${{ github.workspace }}/tweaks/tweaks.markers
